@@ -3,7 +3,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as EffectSchema from "effect/Schema";
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 import * as L from "../src/schema-lite-impl.ts";
 import * as S from "../src/schema-lite-typed.ts";
 
@@ -68,5 +68,24 @@ describe("toEffect", () => {
       expect(Redacted.isRedacted(v.secret)).toBe(true);
       expect(EffectSchema.is(schema)(v)).toBe(true);
     }
+  });
+
+  test("takes a schema typed as Effect's and returns that Effect schema", () => {
+    const lite = S.Struct({ id: S.String, note: S.optional(S.Number) });
+    const schema = L.toEffect(EffectSchema, lite);
+    expect(EffectSchema.isSchema(schema)).toBe(true);
+    expectTypeOf(schema).toEqualTypeOf<typeof lite>();
+    expectTypeOf<typeof schema.Type>().toEqualTypeOf<{
+      readonly id: string;
+      readonly note?: number;
+    }>();
+    expect(EffectSchema.is(schema)({ id: "a" })).toBe(true);
+    expect(EffectSchema.is(schema)({ id: "a", note: 1 })).toBe(true);
+    expect(EffectSchema.is(schema)({ id: 1 })).toBe(false);
+    expect(EffectSchema.is(schema)({ id: "a", note: "1" })).toBe(false);
+  });
+
+  test("keeps an AST node argument untyped", () => {
+    expectTypeOf(L.toEffect(EffectSchema, L.String.ast)).toBeUnknown();
   });
 });

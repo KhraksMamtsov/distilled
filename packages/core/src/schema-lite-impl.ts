@@ -497,7 +497,13 @@ export type EffectSchemaApi = Pick<
   /** Built-in declarations; without one, a lite node of that type becomes a plain check. */
   Partial<Pick<typeof import("effect/Schema"), "Date" | "Duration" | "Redacted" | "Uint8Array">>;
 
-export const toEffect = (S: EffectSchemaApi, ast: Node): unknown => {
+export const toEffect: {
+  /** A schema typed as Effect's (`schema-lite-typed`): the Effect schema of that type. */
+  <A extends EffectSchema.Top>(S: EffectSchemaApi, schema: A): A;
+  (S: EffectSchemaApi, ast: Node): unknown;
+} = (S: EffectSchemaApi, input: Node | { readonly ast: Node }): unknown => {
+  // A schema value (lite or Effect) has `ast` and no `_tag`; an AST node (lite or Effect) has `_tag`.
+  const ast: Node = "_tag" in input ? input : input.ast;
   const memo = new Map<Node, any>();
   // Whether a lite node sits anywhere under `n` (cycles count as no).
   const liteBelow = new Map<Node, boolean>();
